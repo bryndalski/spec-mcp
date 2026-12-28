@@ -410,6 +410,19 @@ def test_required_artboards_from_config_names_the_missing_one(svc: Path):
     assert finding["need"] == required
 
 
+def test_design_validate_warns_about_unknown_designs_key(svc: Path):
+    assert server.design_validate()["warnings"] == []
+    path = svc / ".spec-mcp.json"
+    cfg = json.loads(path.read_text())
+    cfg["designs"]["required_artbords"] = ["768/light"]
+    path.write_text(json.dumps(cfg))
+    server.reset()
+    [warning] = server.design_validate()["warnings"]
+    assert warning["category"] == "config"
+    assert "unknown key designs.required_artbords" in warning["message"]
+    assert "required_artboards" in warning["message"]
+
+
 def test_design_coverage(svc):
     server.design_upsert(
         {
