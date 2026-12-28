@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .config import bad_artboards
 from .errors import SpecError
 from .parse import rel
 
@@ -282,6 +283,29 @@ def has_key(messages: dict[str, Any], dotted: str) -> bool:
     return True
 
 
+def _required_for(
+    design: dict[str, Any], project: list[str], findings: list[dict[str, Any]]
+) -> list[str]:
+    """The record's own `required_artboards` if present and well formed, else the project list."""
+    if "required_artboards" not in design:
+        return project
+    value = design["required_artboards"]
+    bad = bad_artboards(value)
+    if not bad and value:
+        return list(dict.fromkeys(value))
+    got = ", ".join(json.dumps(x, ensure_ascii=False) for x in bad) or "an empty list"
+    findings.append(
+        {
+            "kind": "invalid_required_artboards",
+            "design": design["id"],
+            "invalid": bad,
+            "message": "required_artboards must be a non-empty list of '<viewport>/<light|dark>' strings; "
+            f"got {got}; the project list applies",
+        }
+    )
+    return project
+
+
 def validate_designs(
     designs: list[dict[str, Any]],
     comps: dict[str, dict[str, Any]],
@@ -293,6 +317,7 @@ def validate_designs(
     for d in designs:
         did = d["id"]
         rank = status_rank(d["status"])
+        required = _required_for(d, required_artboards, findings)
         if rank < 0:
             findings.append(
                 {"kind": "unknown_status", "design": did, "status": d["status"]}
@@ -350,13 +375,13 @@ def validate_designs(
                     }
                 )
             have = sorted({f"{b['viewport']}/{b['theme']}" for b in d["artboards"]})
-            missing = [n for n in required_artboards if n not in have]
+            missing = [n for n in required if n not in have]
             if missing:
                 findings.append(
                     {
                         "kind": "missing_artboards",
                         "design": did,
-                        "need": list(required_artboards),
+                        "need": list(required),
                         "missing": missing,
                         "have": have,
                     }

@@ -114,12 +114,23 @@ def load_config(path: Path | None = None, root: Path | None = None) -> dict[str,
     return cfg
 
 
+def bad_artboards(value: Any) -> list[Any]:
+    """Parts of `value` that break the list of '<viewport>/<light|dark>' strings format."""
+    if not isinstance(value, list):
+        return [value]
+    return [x for x in value if not (isinstance(x, str) and re.fullmatch(r"[1-9]\d*/(light|dark)", x))]
+
+
 def _validate_designs(designs: dict[str, Any]) -> None:
     boards = designs.get("required_artboards")
-    if not isinstance(boards, list) or not all(
-        isinstance(x, str) and re.fullmatch(r"[1-9]\d*/(light|dark)", x) for x in boards
-    ):
-        raise SpecError("config", "designs.required_artboards must be a list of '<viewport>/<light|dark>' strings")
+    bad = bad_artboards(boards)
+    if bad:
+        raise SpecError(
+            "config",
+            "designs.required_artboards must be a list of '<viewport>/<light|dark>' strings; got "
+            + ", ".join(json.dumps(x, ensure_ascii=False) for x in bad),
+        )
+    designs["required_artboards"] = list(dict.fromkeys(boards))
 
 
 def _validate_docs(docs: dict[str, Any]) -> None:
