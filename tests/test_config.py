@@ -57,3 +57,13 @@ def test_required_artboards_malformed_is_config_error(tmp_path: Path, value):
     with pytest.raises(SpecError) as e:
         load_config(p, root=tmp_path)
     assert e.value.category == "config"
+
+
+def test_required_artboards_duplicates_dropped_and_bad_value_named(tmp_path: Path):
+    p = tmp_path / ".spec-mcp.json"
+    p.write_text(json.dumps({"designs": {"required_artboards": ["768/light", "768/light"]}}))
+    assert load_config(p, root=tmp_path)["designs"]["required_artboards"] == ["768/light"]
+    p.write_text(json.dumps({"designs": {"required_artboards": ["390/light", "390/blue"]}}))
+    with pytest.raises(SpecError) as e:
+        load_config(p, root=tmp_path)
+    assert 'got "390/blue"' in str(e.value)
