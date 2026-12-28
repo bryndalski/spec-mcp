@@ -366,6 +366,50 @@ def test_design_validate(svc):
     assert server.design_validate(id="login")["total"] == 0
 
 
+def _boards(*pairs: str) -> list[dict]:
+    return [
+        {"name": p, "viewport": int(p.split("/")[0]), "theme": p.split("/")[1], "url": "https://x/a"}
+        for p in pairs
+    ]
+
+
+def _artboard_findings(project: Path, required: list[str] | None, *pairs: str) -> list[dict]:
+    if required is not None:
+        path = project / ".spec-mcp.json"
+        cfg = json.loads(path.read_text())
+        cfg["designs"]["required_artboards"] = required
+        path.write_text(json.dumps(cfg))
+        server.reset()
+    server.design_upsert(
+        {"id": "boards", "status": "designed", "artifact_url": "https://x/c", "artboards": _boards(*pairs)}
+    )
+    return server.design_validate(id="boards")["findings"]
+
+
+def test_required_artboards_default_still_needs_390_dark(svc: Path):
+    assert _artboard_findings(svc, None, "390/light", "768/light", "1440/light") == [
+        {
+            "kind": "missing_artboards",
+            "design": "boards",
+            "need": ["390/dark", "390/light"],
+            "missing": ["390/dark"],
+            "have": ["1440/light", "390/light", "768/light"],
+        }
+    ]
+
+
+def test_required_artboards_from_config_drops_dark(svc: Path):
+    required = ["390/light", "768/light", "1440/light"]
+    assert _artboard_findings(svc, required, *required) == []
+
+
+def test_required_artboards_from_config_names_the_missing_one(svc: Path):
+    required = ["390/light", "768/light", "1440/light"]
+    [finding] = _artboard_findings(svc, required, "390/light", "390/dark", "1440/light")
+    assert finding["missing"] == ["768/light"]
+    assert finding["need"] == required
+
+
 def test_design_coverage(svc):
     server.design_upsert(
         {
