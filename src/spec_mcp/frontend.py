@@ -287,6 +287,7 @@ def validate_designs(
     comps: dict[str, dict[str, Any]],
     requirements: set[str],
     messages: dict[str, Any] | None,
+    required_artboards: list[str],
 ) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     for d in designs:
@@ -349,13 +350,14 @@ def validate_designs(
                     }
                 )
             have = sorted({f"{b['viewport']}/{b['theme']}" for b in d["artboards"]})
-            need = ["390/dark", "390/light"]
-            if any(n not in have for n in need):
+            missing = [n for n in required_artboards if n not in have]
+            if missing:
                 findings.append(
                     {
                         "kind": "missing_artboards",
                         "design": did,
-                        "need": need,
+                        "need": list(required_artboards),
+                        "missing": missing,
                         "have": have,
                     }
                 )

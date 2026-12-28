@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — 2026-12-28
+
+Configurable artboard requirement for `design_validate`. Tool count unchanged (49).
+
+- New key `designs.required_artboards`: list of `<viewport>/<light|dark>` strings. Default
+  `["390/dark", "390/light"]`, so projects without the key keep the previous behaviour. A list in
+  the project config replaces the default; `[]` turns the check off; anything else is a `config` error.
+- The `missing_artboards` finding has a new field `missing` with the absent artboards; `need` now
+  reflects the configured list.
+- `design_validate` returns `warnings`; an unknown key under `designs` (e.g. a typo in
+  `required_artboards`) is listed there instead of being ignored silently.
+
 ## 0.7.1 — 2026-10-12
 
 Fixes for three open points from the 0.7.0 evaluation (20 / 24). Tool count unchanged (49);
