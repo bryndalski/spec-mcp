@@ -9,6 +9,8 @@ Configurable artboard requirement for `design_validate`. Tool count unchanged (4
   the project config replaces the default; `[]` turns the check off; anything else is a `config` error.
 - The `missing_artboards` finding has a new field `missing` with the absent artboards; `need` now
   reflects the configured list.
+- `design_validate` returns `warnings`; an unknown key under `designs` (e.g. a typo in
+  `required_artboards`) is listed there instead of being ignored silently.
 
 ## 0.7.1 — 2026-10-12
 

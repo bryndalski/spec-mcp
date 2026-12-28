@@ -18,7 +18,7 @@ except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP  # type: ignore[no-redef]
 
 from .bm25 import tokenize
-from .config import config_path, load_config
+from .config import DEFAULTS, config_path, load_config
 from .errors import SpecError
 from .index import GENERATED_MARKER, SpecIndex
 from . import datamodel as dm
@@ -1165,9 +1165,15 @@ def design_validate(id: str | None = None) -> dict[str, Any]:
         messages,
         idx.cfg["designs"]["required_artboards"],
     )
+    known = DEFAULTS["designs"]
+    warnings = [
+        {"category": "config", "message": f"unknown key designs.{k} is ignored; known keys: {', '.join(sorted(known))}"}
+        for k in sorted(set(idx.cfg["designs"]) - set(known))
+    ]
     return {
         "findings": findings,
         "total": len(findings),
+        "warnings": warnings,
         "checked": {"designs": len(designs), "components": len(idx.components), "requirements": len(idx.requirements), "messages_loaded": messages is not None},
     }
 
