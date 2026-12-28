@@ -1149,7 +1149,7 @@ def design_upsert(record: dict[str, Any]) -> dict[str, Any]:
 def design_validate(id: str | None = None) -> dict[str, Any]:
     """Design lint: duotio-ui components missing from the registry; feature/new-duotio-ui
     components without a path; unknown requirement ids; missing artifact_url and missing
-    390 light+dark artboards once status >= designed; empty acceptance once >= specified;
+    designs.required_artboards (default 390 light+dark) once status >= designed; empty acceptance once >= specified;
     i18n_keys absent from messages_file once >= implemented."""
     idx = _idx()
     designs = list(idx.designs.values())
@@ -1158,7 +1158,13 @@ def design_validate(id: str | None = None) -> dict[str, Any]:
             raise SpecError("not_found", f"design {id!r} not found", available=sorted(idx.designs)[:80])
         designs = [idx.designs[id]]
     messages = fe.load_messages(idx.resolve(idx.cfg["designs"]["messages_file"]))
-    findings = fe.validate_designs(designs, idx.components, set(idx.requirements), messages)
+    findings = fe.validate_designs(
+        designs,
+        idx.components,
+        set(idx.requirements),
+        messages,
+        idx.cfg["designs"]["required_artboards"],
+    )
     return {
         "findings": findings,
         "total": len(findings),

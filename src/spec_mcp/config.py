@@ -58,6 +58,7 @@ DEFAULTS: dict[str, Any] = {
         "exclude": ["**/node_modules/**"],
         "write_dir": "docs/design/views",
         "messages_file": "front-end/messages/pl.json",
+        "required_artboards": ["390/dark", "390/light"],
     },
     "records": {},
     "ollama": {},
@@ -104,12 +105,21 @@ def load_config(path: Path | None = None, root: Path | None = None) -> dict[str,
         except re.error as e:
             raise SpecError("config", f"{section}.{key} is not a valid regex: {e}") from e
     _validate_docs(cfg["docs"])
+    _validate_designs(cfg["designs"])
     from .ollama import resolve_config as _resolve_ollama
 
     cfg["_ollama"] = _resolve_ollama(cfg.get("ollama"))
     cfg["_root"] = str(root)
     cfg["_source"] = source
     return cfg
+
+
+def _validate_designs(designs: dict[str, Any]) -> None:
+    boards = designs.get("required_artboards")
+    if not isinstance(boards, list) or not all(
+        isinstance(x, str) and re.fullmatch(r"[1-9]\d*/(light|dark)", x) for x in boards
+    ):
+        raise SpecError("config", "designs.required_artboards must be a list of '<viewport>/<light|dark>' strings")
 
 
 def _validate_docs(docs: dict[str, Any]) -> None:

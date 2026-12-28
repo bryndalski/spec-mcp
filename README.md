@@ -87,7 +87,8 @@ Claude Code). `SPEC_CONFIG` points at the config file; when it is missing, defau
     "globs": ["docs/design/views/*.json"],
     "exclude": ["**/node_modules/**"],
     "write_dir": "docs/design/views",
-    "messages_file": "front-end/messages/pl.json"
+    "messages_file": "front-end/messages/pl.json",
+    "required_artboards": ["390/dark", "390/light"]
   },
   "links_file": ".spec-links.json",
   "index_file": ".spec-index.json"
@@ -121,6 +122,7 @@ Claude Code). `SPEC_CONFIG` points at the config file; when it is missing, defau
 | `components.expected_files` | Companion files per component; a leading `.` means `<Name><suffix>`, otherwise a literal file name. |
 | `designs.globs` / `designs.write_dir` | One record per view, `docs/design/views/<id>.json`; `design_upsert` writes here. |
 | `designs.messages_file` | i18n JSON used for dot-path lookup of `i18n_keys` once a design is `implemented`. |
+| `designs.required_artboards` | `<viewport>/<light\|dark>` pairs every design needs once it is `designed`; default `["390/dark", "390/light"]`. The list replaces the default; `[]` turns the check off. |
 | `links_file` | Sidecar for links on **markdown-sourced** requirements (JSON items carry links inline). |
 | `index_file` | Cache of the parsed collections, fingerprinted by file list + mtimes + size + config. Rebuilt lazily when stale and after every write. Add it to `.gitignore`. |
 
@@ -166,7 +168,7 @@ Claude Code). `SPEC_CONFIG` points at the config file; when it is missing, defau
 | `ui_aggregate(by="category"\|"token"\|"dependsOn")` | Counts per bucket. |
 | `design_list(status)` / `design_get(id)` | Design records; `status` ∈ brief, designed, specified, implemented, verified. |
 | `design_upsert(record)` | Merge by id into `write_dir/<id>.json` (pretty, stable key order). |
-| `design_validate(id=None)` | duotio-ui component not in registry; feature/new-duotio-ui without `path`; unknown requirement ids; ≥ designed: `artifact_url` and 390 light+dark artboards required; ≥ specified: non-empty `acceptance`; ≥ implemented: every `i18n_keys` entry resolvable in `messages_file`. |
+| `design_validate(id=None)` | duotio-ui component not in registry; feature/new-duotio-ui without `path`; unknown requirement ids; ≥ designed: `artifact_url` and `designs.required_artboards` (default 390 light+dark) required; ≥ specified: non-empty `acceptance`; ≥ implemented: every `i18n_keys` entry resolvable in `messages_file`. |
 | `design_coverage()` | Records per status, components by source, denominators. |
 | `rec_collections()` | Configured record collections: count, files, schema, id field, file-level problems. |
 | `rec_list(collection, where, limit, fields)` | Records filtered by field equality (list fields match on containment), projected; `matched` vs `total`. |
@@ -287,7 +289,7 @@ catch the drift (unknown index, missing repository file, Scan creeping in).
 }
 ```
 
-`viewport` ∈ 320 | 390 | 1440; `theme` ∈ light | dark; component `source` ∈ `duotio-ui`
+`viewport` is the width in px (e.g. 320, 390, 768, 1440); `theme` ∈ light | dark; component `source` ∈ `duotio-ui`
 (must exist in the registry) | `feature` | `new-duotio-ui` (both need `path`). Status is a
 ratchet: each step adds checks that `design_validate` enforces.
 
