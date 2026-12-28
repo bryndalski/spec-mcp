@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — 2026-12-28
+
+Per-record artboard requirement. Tool count unchanged (49).
+
+- A design record can carry its own `required_artboards` (same format as
+  `designs.required_artboards`) that replaces the project list for that record. `design_upsert` keeps it.
+- An empty or malformed record value is the finding `invalid_required_artboards` (field `invalid`);
+  the project list applies to that record and validation of the others continues.
+- Duplicate entries are dropped from both lists.
+- The `config` error for a malformed project list now names the offending values.
+
 ## 0.8.0 — 2026-12-28
 
 Configurable artboard requirement for `design_validate`. Tool count unchanged (49).

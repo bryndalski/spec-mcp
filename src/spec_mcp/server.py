@@ -1149,7 +1149,8 @@ def design_upsert(record: dict[str, Any]) -> dict[str, Any]:
 def design_validate(id: str | None = None) -> dict[str, Any]:
     """Design lint: duotio-ui components missing from the registry; feature/new-duotio-ui
     components without a path; unknown requirement ids; missing artifact_url and missing
-    designs.required_artboards (default 390 light+dark) once status >= designed; empty acceptance once >= specified;
+    designs.required_artboards (default 390 light+dark; a record's own required_artboards
+    replaces it) once status >= designed; empty acceptance once >= specified;
     i18n_keys absent from messages_file once >= implemented."""
     idx = _idx()
     designs = list(idx.designs.values())

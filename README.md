@@ -122,7 +122,7 @@ Claude Code). `SPEC_CONFIG` points at the config file; when it is missing, defau
 | `components.expected_files` | Companion files per component; a leading `.` means `<Name><suffix>`, otherwise a literal file name. |
 | `designs.globs` / `designs.write_dir` | One record per view, `docs/design/views/<id>.json`; `design_upsert` writes here. |
 | `designs.messages_file` | i18n JSON used for dot-path lookup of `i18n_keys` once a design is `implemented`. |
-| `designs.required_artboards` | `<viewport>/<light\|dark>` pairs every design needs once it is `designed`; default `["390/dark", "390/light"]`. The list replaces the default; `[]` turns the check off. An unknown key under `designs` is reported in the `warnings` of `design_validate`. |
+| `designs.required_artboards` | `<viewport>/<light\|dark>` pairs every design needs once it is `designed`; default `["390/dark", "390/light"]`. The list replaces the default; `[]` turns the check off. Duplicates are dropped. A design record can replace the list for itself (see Design record). An unknown key under `designs` is reported in the `warnings` of `design_validate`. |
 | `links_file` | Sidecar for links on **markdown-sourced** requirements (JSON items carry links inline). |
 | `index_file` | Cache of the parsed collections, fingerprinted by file list + mtimes + size + config. Rebuilt lazily when stale and after every write. Add it to `.gitignore`. |
 
@@ -288,6 +288,10 @@ catch the drift (unknown index, missing repository file, Scan creeping in).
   "acceptance": [], "decisions": [], "evidence": []
 }
 ```
+
+An optional top-level `required_artboards` (same format, e.g. `["390/light"]` for a dialog drawn only on a phone)
+replaces the project list for that record. It must not be empty; an empty or malformed value is reported as
+`invalid_required_artboards` and the project list applies.
 
 `viewport` is the width in px (e.g. 320, 390, 768, 1440); `theme` ∈ light | dark; component `source` ∈ `duotio-ui`
 (must exist in the registry) | `feature` | `new-duotio-ui` (both need `path`). Status is a

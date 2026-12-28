@@ -423,6 +423,58 @@ def test_design_validate_warns_about_unknown_designs_key(svc: Path):
     assert "required_artboards" in warning["message"]
 
 
+def _record_findings(project: Path, value, *pairs: str) -> list[dict]:
+    server.design_upsert(
+        {
+            "id": "dialog",
+            "status": "designed",
+            "artifact_url": "https://x/c",
+            "artboards": _boards(*pairs),
+            "required_artboards": value,
+        }
+    )
+    return server.design_validate(id="dialog")["findings"]
+
+
+def test_record_required_artboards_replaces_project_list(svc: Path):
+    assert _record_findings(svc, ["390/light"], "390/light") == []
+    [finding] = _record_findings(svc, ["1440/light"], "390/light")
+    assert finding["need"] == finding["missing"] == ["1440/light"]
+
+
+@pytest.mark.parametrize(
+    ("value", "invalid"),
+    [
+        (["390/light", "390-dark"], ["390-dark"]),
+        ("390/light", ["390/light"]),
+        (None, [None]),
+        ([390], [390]),
+        ([], []),
+    ],
+)
+def test_record_required_artboards_invalid_is_a_finding(svc: Path, value, invalid):
+    findings = _record_findings(svc, value, "390/light")
+    assert [f["kind"] for f in findings] == ["invalid_required_artboards", "missing_artboards"]
+    assert findings[0]["design"] == "dialog" and findings[0]["invalid"] == invalid
+    assert findings[1]["missing"] == ["390/dark"]
+    assert server.design_validate()["checked"]["designs"] == 2
+
+
+def test_record_required_artboards_duplicates_dropped(svc: Path):
+    [finding] = _record_findings(svc, ["768/light", "768/light"], "390/light")
+    assert finding["need"] == finding["missing"] == ["768/light"]
+
+
+def test_design_upsert_keeps_record_required_artboards(svc: Path):
+    _record_findings(svc, ["390/light"], "390/light")
+    server.design_upsert({"id": "dialog", "title": "Dialog"})
+    saved = json.loads((svc / "docs/design/views/dialog.json").read_text())
+    assert saved["required_artboards"] == ["390/light"]
+    assert server.design_get("dialog")["design"]["required_artboards"] == ["390/light"]
+    server.design_upsert({"id": "plain", "status": "brief"})
+    assert "required_artboards" not in json.loads((svc / "docs/design/views/plain.json").read_text())
+
+
 def test_design_coverage(svc):
     server.design_upsert(
         {
